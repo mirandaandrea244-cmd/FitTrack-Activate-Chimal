@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: fittrack-activate-chimal
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    healthCheckPath: /health
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL="postgresql://neondb_owner:npg_MZ1VjH6kJYRf@ep-frosty-band-bd3aiorf.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require" 
+      - key: DATABASE_URL_POOLED="postgresql://neondb_owner:npg_MZ1VjH6kJYRf@ep-frosty-band-bd3aiorf-pooler.c-8.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require"    # pega la cadena de conexión de Neon
+        sync: false
+      - key: ADMIN_ACCOUNTS=admin@fittrack.com|NovaTech2026         # correos de los administradores, separados por coma
+        sync: false
+      - key: VERIFY_EMAIL  1        # 1 = pedir código por correo; 0 = no pedirlo
+        value: "1"
+      - key: BREVO_API_KEY         # envío de correos (brevo.com)
+        sync: false
+      - key: MAIL_FROM             # correo remitente verificado en Brevo
+        sync: false

@@ -1,0 +1,26 @@
+/* FitTrack · ventanas emergentes, reproductor de rutinas, notificaciones, soporte y envío de mensajes */
+function modal(h){$('#modal').innerHTML=`<div class="ov" data-act="ovc"><div class="sheet" role="dialog" aria-modal="true">${h}</div></div>`}
+function closeM(){stopP();clearTimeout(svT);clearInterval(CK);S.ctx='';S.ed=null;$('#modal').innerHTML=''}
+function exModal(id){const e=exById(id);modal(`<h2>${ICON[e[2]]} ${e[1]}</h2><p class="mut">${e[2]} · ${e[3]} · ${LV[e[4]]} · ${e[5]} kcal/min</p><p>${e[6]}</p>${bt('yt',id,'🔎 Ver videos aquí')} <a class="btn gh" href="${exUrl(e)}" target="_blank" rel="noopener noreferrer">Abrir en YouTube</a><h3 style="margin:1rem 0 .5rem">¿Cuánto tiempo entrenas?</h3><div class="row wrap">${[1,3,5].map(m=>bt('go',id+':'+m,m+' min')).join('')}${bt('close','','Cerrar','btn gh')}</div>`)}
+function stopP(){if(P&&P.h)clearInterval(P.h);P=null}
+function startPlayer(items){stopP();P={items,i:0,left:items[0].sec,run:1,done:0,kc:0,h:setInterval(tick,1000)};showP()}
+function showP(){const it=P.items[P.i],e=exById(it.id),nx=P.items[P.i+1];
+ modal(`<div style="text-align:center"><small class="mut">Ejercicio ${P.i+1} de ${P.items.length}</small><h2>${ICON[e[2]]} ${e[1]}</h2><div class="big" id="plt" style="font-size:4.5rem">${fmt(P.left)}</div><div class="bar"><i id="plb" style="width:${(1-P.left/it.sec)*100}%"></i></div><p>${e[6]}</p><p><a class="btn s gh" href="${exUrl(e)}" target="_blank" rel="noopener noreferrer">▶ Ver cómo se hace</a></p><p class="mut">${nx?'Sigue: '+exById(nx.id)[1]:'¡Último ejercicio!'}</p><div class="row wrap" style="justify-content:center">${bt('pp','',P.run?'⏸ Pausa':'▶ Seguir')}${bt('nx','','⏭ Siguiente','btn gh')}${bt('fin','','Terminar','btn gh')}</div></div>`)}
+function tick(){if(!P||!P.run)return;if(!$('#plt'))return stopP();P.left--;P.done++;P.kc+=exById(P.items[P.i].id)[5]/60;
+ if(P.left<=0){if(navigator.vibrate)navigator.vibrate(200);return nextEx()}
+ const it=P.items[P.i];$('#plt').textContent=fmt(P.left);$('#plb').style.width=(1-P.left/it.sec)*100+'%'}
+function nextEx(){P.i++;if(P.i>=P.items.length)return finishP();P.left=P.items[P.i].sec;showP()}
+function finishP(){const s=P.done,kc=Math.round(P.kc),n=P.items.slice(0,P.i+1).map(i=>exById(i.id)[1]).join(', ');stopP();
+ if(s<10){closeM();return toast('Muy corto para registrar. ¡Intenta un poco más!')}
+ const u=me(),m=Math.max(1,Math.round(s/60)),x=10+m*3;u.log.push({d:today(),s,kc,n});gain(x);save();
+ modal(`<div style="text-align:center"><h2>🎉 ¡Entrenamiento listo!</h2><p class="big" style="font-size:2rem">${m} min · ${kc} kcal</p><p class="mut">+${x} XP</p><div class="row wrap" style="justify-content:center">${bt('close','','Cerrar','btn gh')}</div></div>`);render();confetti()}
+function notesModal(){const l=db.notes[db.session]||[];modal(`<h2>🔔 Notificaciones</h2>${l.length?l.map(n=>`<div class="card" style="padding:.7rem;${n.r?'opacity:.6':''}">${esc(n.m)}<div class="mut">hace ${ago(n.ts)}</div></div>`).join(''):'<p class="mut">Todavía no tienes notificaciones. Publica algo o sigue a alguien.</p>'}${bt('close','','Cerrar','btn gh')}`);l.forEach(n=>n.r=1);save()}
+function supAdd(m){const u=me();u.sup.push(m);save();const c=$('#scb');if(c){const d=$d.createElement('div');d.className='msg'+(m.me?' me':'');d.textContent=m.t;c.appendChild(d);c.scrollTop=c.scrollHeight}}
+function supModal(){const u=me(),L=u.sup.length?u.sup:[{me:0,t:'¡Hola! Soy el asistente de soporte. Cuéntame qué problema tienes o revisa las preguntas frecuentes.'}];
+ modal(`<h2>🛟 Soporte FitTrack</h2><div class="card chatbox" id="scb">${L.map(m=>`<div class="msg ${m.me?'me':''}">${esc(m.t)}</div>`).join('')}</div><div class="row"><input id="si" placeholder="Escribe tu duda…" aria-label="Mensaje a soporte" style="margin:0">${bt('ssend','','Enviar')}</div><div class="row wrap" style="margin:.5rem 0">${['Me acosan o me escriben cosas ofensivas','¿Cómo bloqueo a alguien?','No puedo subir fotos o videos','Los videos de YouTube no cargan'].map(q=>bt('sq',q,q,'btn s gh')).join('')}</div>
+ <h3 style="margin:1rem 0 .3rem">Preguntas frecuentes</h3>${FAQ.map(f=>`<details><summary>${f[0]}</summary><p class="mut">${f[1]}</p></details>`).join('')}
+ <h3 style="margin:1rem 0 .3rem">Enviar un ticket</h3><select id="tt"><option>Problema técnico</option><option>Acoso o contenido ofensivo</option><option>Sugerencia</option><option>Otro</option></select><input id="ts" placeholder="Asunto" maxlength="60"><textarea id="tm" rows="3" placeholder="Describe tu problema"></textarea>${bt('tk','','Enviar ticket')}
+ ${u.tk.map(t=>`<p class="mut" style="margin:.5rem 0 0">#${t.id} · ${esc(t.s)} · ${t.d} · Recibido</p>`).join('')}<div style="margin-top:1rem">${bt('close','','Cerrar','btn gh')}</div>`);
+ const c=$('#scb');c.scrollTop=c.scrollHeight}
+
+function readImg(file,w,h,q,cb){const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const c=$d.createElement('canvas');c.width=w;c.height=h;const k=Math.max(w/im.width,h/im.height),sw=w/k,sh=h/k;c.getContext('2d').drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,0,0,w,h);cb(c.toDataURL('image/jpeg',q))};im.onerror=()=>toast('No se pudo leer esa imagen');im.src=rd.result};rd.readAsDataURL(file)}
